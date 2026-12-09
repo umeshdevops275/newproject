@@ -1,5 +1,5 @@
 
-name: Deploy Testing Web App to Azure
+name: Deploy Static HTML Website to Azure App Service
 
 on:
   push:
@@ -11,73 +11,34 @@ permissions:
   id-token: write
   contents: read
 
-env:
-  AZURE_WEBAPP_PACKAGE_PATH: '.'
-
 jobs:
-  build-and-deploy:
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Checkout repository
-      - name: Checkout GitHub Repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # Step 2: Login to Azure using OIDC
-      - name: Azure Login
+      - name: Verify Website Files
+        run: |
+          echo "Checking website files..."
+          ls -la
+          test -f index.html
+
+      - name: Login to Azure
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_60D5F4AAF68547909A1E402AACA0F5BA }}
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_9976F1FB3A1E4BE0B505DB5E4169C17D }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_60D6B1D814FB4417B4B610884AE6726B }}
 
-      # Step 3: Verify Azure subscription
       - name: Verify Azure Subscription
         run: |
-          echo "Checking Azure account..."
           az account show --output table
 
-          echo "Setting subscription..."
-          az account set --subscription "${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_60D6B1D814FB4417B4B610884AE6726B }}"
-
-          echo "Verified subscription:"
-          az account show --query "{Name:name, ID:id, Tenant:tenantId}" --output table
-
-      # Step 4: Setup Node.js
-      # Change Node version if your application requires another version
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      # Step 5: Install dependencies
-      - name: Install Dependencies
-        run: |
-          npm install
-
-      # Step 6: Build application
-      - name: Build Application
-        run: |
-          npm run build --if-present
-
-      # Step 7: Prepare deployment package
-      - name: Create Deployment Package
-        run: |
-          zip -r release.zip . \
-            -x ".git/*" \
-            -x ".github/*" \
-            -x "node_modules/*" \
-            -x "release.zip"
-
-      # Step 8: Deploy to Azure App Service
-      - name: Deploy to Azure Web App
+      - name: Deploy Static Website
         uses: azure/webapps-deploy@v3
         with:
-          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
-          package: release.zip
-
-      # Step 9: Azure Logout
-      - name: Azure Logout
-        if: always()
-        run: az logout
+          app-name: testing-web-app
+          slot-name: Production
+          package: .
