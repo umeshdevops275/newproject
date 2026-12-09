@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  AZURE_WEBAPP_NAME: myfirst-html-webapp
+  AZURE_WEBAPP_NAME: testing-web-app
 
 jobs:
   deploy:
