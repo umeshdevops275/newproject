@@ -1,4 +1,3 @@
-
 name: Deploy Static HTML Website to Azure App Service
 
 on:
@@ -11,33 +10,19 @@ permissions:
   id-token: write
   contents: read
 
-env:
-  AZURE_WEBAPP_NAME: testing-web-app
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Checkout Repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # Step 2: Verify Website Files
       - name: Verify Website Files
-        shell: bash
         run: |
           echo "Checking website files..."
           ls -la
-
-          if [ ! -f index.html ]; then
-            echo "ERROR: index.html not found in repository root."
-            exit 1
-          fi
-
-          echo "Website files verified successfully."
-
-      # Step 3: Login to Azure using OIDC
+          test -f index.html
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -45,64 +30,12 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_9976F1FB3A1E4BE0B505DB5E4169C17D }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_60D6B1D814FB4417B4B610884AE6726B }}
 
-      # Step 4: Verify Azure Subscription
       - name: Verify Azure Subscription
-        shell: bash
         run: |
-          echo "Checking Azure subscription..."
-
-          az account show \
-            --query "{Name:name, ID:id, Tenant:tenantId, State:state}" \
-            --output table
-
-          echo "Azure authentication successful."
-
-      # Step 5: Find App Service Resource Group
-      - name: Find App Service
-        id: webapp
-        shell: bash
-        run: |
-          echo "Searching for App Service: $AZURE_WEBAPP_NAME"
-
-          RG=$(az webapp list \
-            --query "[?name=='$AZURE_WEBAPP_NAME'].resourceGroup | [0]" \
-            --output tsv)
-
-          if [ -z "$RG" ] || [ "$RG" = "None" ]; then
-            echo "ERROR: App Service '$AZURE_WEBAPP_NAME' not found."
-            echo "Available App Services:"
-            az webapp list \
-              --query "[].{Name:name, ResourceGroup:resourceGroup}" \
-              --output table
-            exit 1
-          fi
-
-          echo "App Service found."
-          echo "Resource Group: $RG"
-
-          echo "resource_group=$RG" >> "$GITHUB_OUTPUT"
-
-      # Step 6: Verify App Service
-      - name: Verify App Service
-        shell: bash
-        run: |
-          echo "Verifying App Service..."
-
-          az webapp show \
-            --name "$AZURE_WEBAPP_NAME" \
-            --resource-group "${{ steps.webapp.outputs.resource_group }}" \
-            --query "{Name:name, State:state, Hostname:defaultHostName}" \
-            --output table
-
-      # Step 7: Deploy Static HTML Website
+          az account show --output table
       - name: Deploy Static Website
         uses: azure/webapps-deploy@v3
         with:
-          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          app-name: myfirst-html-webapp
           slot-name: Production
           package: .
-
-      # Step 8: Logout from Azure
-      - name: Azure Logout
-        if: always()
-        run: az logout
